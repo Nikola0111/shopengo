@@ -1,14 +1,46 @@
 import 'package:drift/drift.dart';
+import 'package:drift/extensions/native.dart';
 import 'package:spiskalica/core/presentation/utils/app_database.dart';
 
 class StoreDatasource {
   const new(this._database);
   final AppDatabase _database;
 
-  Future<List<StoreTableData>> getAllStores() => _database.storeTable.all().get();
+  /// Every store, with how many products are in its cart.
+  Future<List<({StoreTableData store, int cartProductCount})>> getAllStores() => _getStoresWithCartCounts();
+
+  /// Stores whose name contains [query], ignoring case, with how many products are in their cart.
+  Future<List<({StoreTableData store, int cartProductCount})>> searchByQuery(String query) =>
+      _getStoresWithCartCounts(query: query);
+
+  /// Left joins the cart, so stores with an empty cart are counted as 0.
+  ///
+  /// Filters by name with drift's [DriftNativeStringExtensions.containsCase], which, unlike `LIKE`, ignores the case
+  /// of non-English letters such as č and š too.
+  Future<List<({StoreTableData store, int cartProductCount})>> _getStoresWithCartCounts({String? query}) async {
+    final stores = _database.storeTable;
+    final cart = _database.cartItemTable;
+    final cartProductCount = cart.productId.count();
+    final select = _database.select(stores).join([leftOuterJoin(cart, cart.storeId.equalsExp(stores.id))])
+      ..addColumns([cartProductCount])
+      ..groupBy([stores.id])
+      ..orderBy([OrderingTerm.asc(stores.id)]);
+    if (query != null && query.isNotEmpty) {
+      select.where(stores.storeName.containsCase(query));
+    }
+    final rows = await select.get();
+    return [
+      for (final row in rows) (store: row.readTable(stores), cartProductCount: row.read(cartProductCount) ?? 0),
+    ];
+  }
 
   Future<StoreTableData> getStore(int storeId) =>
       (_database.select(_database.storeTable)..where((t) => t.id.equals(storeId))).getSingle();
+
+  /// Deletes the store together with its cart and shopping history.
+  Future<void> deleteStore(int storeId) {
+    return (_database.delete(_database.storeTable)..where((t) => t.id.equals(storeId))).go();
+  }
 
   Future<int> createStore(String storeName) async {
     final newStoreID = await _database
@@ -66,12 +98,5 @@ class StoreDatasource {
             : const StoreTableCompanion(isShopping: Value(false)),
       );
     });
-  }
-
-  // TODO(vaneleey): Implement proper search with where keyword
-  Future<List<StoreTableData>> searchByQuery(String query) async {
-    final data = await _database.storeTable.all().get();
-    data.removeWhere((e) => !e.storeName.toUpperCase().contains(query.toUpperCase()));
-    return data;
   }
 }

@@ -14,12 +14,14 @@ class StoreCard extends StatelessWidget {
     required this.store,
     required this.onOpenStore,
     required this.onHistoryPressed,
+    required this.onMorePressed,
     super.key,
   });
 
   final StoreModel store;
   final VoidCallback onOpenStore;
   final VoidCallback onHistoryPressed;
+  final VoidCallback onMorePressed;
 
   static const double _decorationCircleSize = 200;
 
@@ -29,6 +31,7 @@ class StoreCard extends StatelessWidget {
 
     return GestureDetector(
       onTap: onOpenStore,
+      onLongPress: onMorePressed,
       child: Container(
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
@@ -95,6 +98,12 @@ class StoreCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       SecondaryButton(text: LocaleKeys.home_history.tr(), onPressed: onHistoryPressed),
+                      const Spacer(),
+                      IconButton(
+                        icon: const Icon(Icons.more_horiz),
+                        color: CustomColors.of(context).primaryText,
+                        onPressed: onMorePressed,
+                      ),
                     ],
                   ),
                 ],
@@ -107,7 +116,7 @@ class StoreCard extends StatelessWidget {
   }
 }
 
-/// How many products were bought the last time, and when.
+/// How many products are on the list, and when the store was last shopped at.
 class _PreviousShopping extends StatelessWidget {
   const new({required this.store});
 
@@ -121,7 +130,7 @@ class _PreviousShopping extends StatelessWidget {
       children: [
         Expanded(
           child: Text(
-            LocaleKeys.home_productsBought.tr(namedArgs: {'count': '${store.previousShoppingArticlesBought ?? 0}'}),
+            LocaleKeys.home_cartProducts.tr(namedArgs: {'count': '${store.cartProductCount}'}),
             style: textStyle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

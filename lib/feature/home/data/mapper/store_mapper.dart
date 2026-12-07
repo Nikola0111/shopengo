@@ -4,7 +4,7 @@ import 'package:spiskalica/feature/home/domain/model/store_model.dart';
 class StoreMapper {
   const new();
 
-  StoreModel toDomain(StoreTableData data) {
+  StoreModel toDomain(StoreTableData data, {int cartProductCount = 0}) {
     return StoreModel(
       id: data.id,
       storeName: data.storeName,
@@ -13,8 +13,10 @@ class StoreMapper {
       previousShoppingArticlesBought: data.previousShoppingArticlesBought,
       previousShoppingDate: data.previousShoppingDate,
       isShopping: data.isShopping,
+      cartProductCount: cartProductCount,
     );
   }
 
-  List<StoreModel> toDomainList(List<StoreTableData> data) => data.map(toDomain).toList();
+  List<StoreModel> toDomainList(List<({StoreTableData store, int cartProductCount})> data) =>
+      data.map((row) => toDomain(row.store, cartProductCount: row.cartProductCount)).toList();
 }

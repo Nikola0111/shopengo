@@ -28,6 +28,11 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
       add(LoadStoresEvent());
     });
 
+    on<HomeDeleteStoreEvent>((event, emit) async {
+      await _storeRepository.deleteStore(event.storeId);
+      add(LoadStoresEvent());
+    });
+
     on<HomeQueryStoresEvent>((event, emit) async {
       final q = event.query;
       final stores = await _storeRepository.searchByQuery(q ?? '');

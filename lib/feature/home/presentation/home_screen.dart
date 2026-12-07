@@ -16,6 +16,7 @@ import 'package:spiskalica/feature/home/presentation/widgets/home_app_bar.dart';
 import 'package:spiskalica/feature/home/presentation/widgets/home_text_field.dart';
 import 'package:spiskalica/feature/home/presentation/widgets/new_store_sheet.dart';
 import 'package:spiskalica/feature/home/presentation/widgets/store_card.dart';
+import 'package:spiskalica/feature/home/presentation/widgets/store_sheet.dart';
 import 'package:spiskalica/feature/shopping/presentation/shopping_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -91,6 +92,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   store: store,
                                   onOpenStore: () => _openStore(context, store),
                                   onHistoryPressed: () => context.pushNamed(HistoryScreen.path, extra: store),
+                                  onMorePressed: () => _showStoreSheet(context, store),
                                 ),
                               );
                             },
@@ -115,6 +117,13 @@ class _HomeScreenState extends State<HomeScreen> {
     await context.pushNamed(ShoppingScreen.path, extra: store);
     // Shopping may have started or finished, changing the store's phase and previous shopping.
     bloc.add(LoadStoresEvent());
+  }
+
+  Future<void> _showStoreSheet(BuildContext context, StoreModel store) async {
+    final bloc = context.read<HomeBloc>();
+    if (await StoreSheet.show(context, store: store)) {
+      bloc.add(HomeDeleteStoreEvent(storeId: store.id));
+    }
   }
 
   Future<void> _showNewStoreSheet(BuildContext context) async {

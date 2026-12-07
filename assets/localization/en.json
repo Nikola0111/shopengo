@@ -10,12 +10,17 @@
     "noMoneySpend": "No Money Spent",
     "numOfArticles": "Number of articles: {articlesAmount}",
 
-    "productsBought": "Products: {count}",
+    "cartProducts": "Products: {count}",
     "noShoppings": "No shoppings yet",
     "history": "History",
     "emptyTitle": "You don't have any stores yet",
     "emptyDescription": "Add a store you shop at and make your first shopping list.",
     "addStore": "Add store"
+  },
+  "storeSheet": {
+    "done": "Done",
+    "delete": "Delete store",
+    "deleteDescription": "Its shopping list and history will be deleted too."
   },
   "newStoreSheet": {
     "title": "New store",
