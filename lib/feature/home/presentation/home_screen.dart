@@ -29,6 +29,14 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _homeTextFieldController = TextEditingController();
+  final _homeTextFieldFocusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _homeTextFieldController.dispose();
+    _homeTextFieldFocusNode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +48,13 @@ class _HomeScreenState extends State<HomeScreen> {
           listener: (context, state) {
             if (state is HomeCreatingStoreState) {
               _homeTextFieldController.clear();
+            }
+            if ((state is HomeCreatingStoreState || state is HomeSearchingStoresState) &&
+                !_homeTextFieldFocusNode.hasFocus) {
+              // The field only becomes focusable once this state is built, so focus it after the frame.
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _homeTextFieldFocusNode.requestFocus();
+              });
             }
           },
           builder: (context, state) {
@@ -73,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             }
                           },
                           controller: _homeTextFieldController,
+                          focusNode: _homeTextFieldFocusNode,
                           onChanged: (value) {
                             final bloc = context.read<HomeBloc>();
                             if (bloc.state is HomeSearchingStoresState) {
@@ -149,6 +165,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onFieldCollapse() {
     _homeTextFieldController.clear();
-    FocusScope.of(context).unfocus();
+    _homeTextFieldFocusNode.unfocus();
   }
 }
