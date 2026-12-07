@@ -12,7 +12,8 @@ class StoreRepositoryImpl implements StoreRepository {
   @override
   Future<List<StoreModel>> getAllStores() async {
     final storeData = await _storeDatasource.getAllStores();
-    return _storeMapper.toDomainList(storeData);
+    final cartProductCounts = await _storeDatasource.getCartProductCounts();
+    return _storeMapper.toDomainList(storeData, cartProductCounts: cartProductCounts);
   }
 
   @override
@@ -38,8 +39,12 @@ class StoreRepositoryImpl implements StoreRepository {
   }
 
   @override
+  Future<void> deleteStore(int storeId) => _storeDatasource.deleteStore(storeId);
+
+  @override
   Future<List<StoreModel>> searchByQuery(String query) async {
     final storeData = await _storeDatasource.searchByQuery(query);
-    return _storeMapper.toDomainList(storeData);
+    final cartProductCounts = await _storeDatasource.getCartProductCounts();
+    return _storeMapper.toDomainList(storeData, cartProductCounts: cartProductCounts);
   }
 }

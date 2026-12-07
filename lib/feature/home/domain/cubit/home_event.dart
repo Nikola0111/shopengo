@@ -35,3 +35,11 @@ class HomeQueryStoresEvent extends HomeEvent {
   @override
   List<Object?> get props => [query];
 }
+
+class HomeDeleteStoreEvent extends HomeEvent {
+  new({required this.storeId});
+  final int storeId;
+
+  @override
+  List<Object?> get props => [storeId];
+}

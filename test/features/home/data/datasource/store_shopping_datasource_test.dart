@@ -65,4 +65,26 @@ void main() {
     expect(store.previousShoppingAmountSpent, isNull);
     expect(await cartDatasource.getCartItems(maxiId), hasLength(2));
   });
+
+  test('getCartProductCounts counts the products in each store cart, leaving out empty ones', () async {
+    final ideaId = await datasource.createStore('Idea');
+    await datasource.createStore('Lidl');
+    await cartDatasource.addProduct(storeId: ideaId, productId: milkId);
+    await cartDatasource.addProduct(storeId: ideaId, productId: milkId);
+
+    expect(await datasource.getCartProductCounts(), {maxiId: 2, ideaId: 1});
+  });
+
+  test('deleteStore deletes the store with its cart and shopping history', () async {
+    await datasource.setShopping(storeId: maxiId, isShopping: true);
+    await cartDatasource.toggleChecked(storeId: maxiId, productId: milkId);
+    await datasource.finishShopping(storeId: maxiId, amountSpent: 250);
+
+    await datasource.deleteStore(maxiId);
+
+    expect(await datasource.getAllStores(), isEmpty);
+    expect(await cartDatasource.getCartItems(maxiId), isEmpty);
+    expect(await database.select(database.shoppingHistoryTable).get(), isEmpty);
+    expect(await database.select(database.shoppingHistoryItemTable).get(), isEmpty);
+  });
 }

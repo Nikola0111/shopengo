@@ -10,6 +10,22 @@ class StoreDatasource {
   Future<StoreTableData> getStore(int storeId) =>
       (_database.select(_database.storeTable)..where((t) => t.id.equals(storeId))).getSingle();
 
+  /// How many products are in each store's cart, by store id. Stores with an empty cart are left out.
+  Future<Map<int, int>> getCartProductCounts() async {
+    final cart = _database.cartItemTable;
+    final count = cart.productId.count();
+    final rows = await (_database.selectOnly(cart)
+          ..addColumns([cart.storeId, count])
+          ..groupBy([cart.storeId]))
+        .get();
+    return {for (final row in rows) row.read(cart.storeId)!: row.read(count)!};
+  }
+
+  /// Deletes the store together with its cart and shopping history.
+  Future<void> deleteStore(int storeId) {
+    return (_database.delete(_database.storeTable)..where((t) => t.id.equals(storeId))).go();
+  }
+
   Future<int> createStore(String storeName) async {
     final newStoreID = await _database
         .into(_database.storeTable)
