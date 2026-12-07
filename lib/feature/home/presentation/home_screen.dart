@@ -28,6 +28,14 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _homeTextFieldController = TextEditingController();
+  final _homeTextFieldFocusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _homeTextFieldController.dispose();
+    _homeTextFieldFocusNode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             }
                           },
                           controller: _homeTextFieldController,
+                          focusNode: _homeTextFieldFocusNode,
                           onChanged: (value) {
                             final bloc = context.read<HomeBloc>();
                             if (bloc.state is HomeSearchingStoresState) {
@@ -140,6 +149,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onFieldCollapse() {
     _homeTextFieldController.clear();
-    FocusScope.of(context).unfocus();
+    _homeTextFieldFocusNode.unfocus();
   }
 }
