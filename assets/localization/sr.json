@@ -24,7 +24,7 @@
   },
   "newStoreSheet": {
     "title": "Nova prodavnica",
-    "done": "Gotovo",
+    "cancel": "Otkaži",
     "nameHint": "npr. Maxi, Idea, pijaca…",
     "add": "Dodaj prodavnicu"
   },
@@ -85,8 +85,10 @@
     "newProductSubtitle": "Unosi se jednom, čuva se za sve prodavnice",
     "unit": "Jedinica",
     "category": "Kategorija",
+    "quantity": "Količina",
     "newCategory": "Nova",
     "saveAndAdd": "Sačuvaj i dodaj u listu",
+    "cancel": "Otkaži",
     "manageCategories": "Upravljaj kategorijama"
   },
   "editProductSheet": {
@@ -115,6 +117,7 @@
   "addCategorySheet": {
     "title": "Nova kategorija",
     "back": "Nazad",
+    "cancel": "Otkaži",
     "titleHint": "npr. Za bebu, Ljubimci, Zamrznuto",
     "color": "Boja",
     "preview": "Pregled",

@@ -82,7 +82,7 @@ class _CategorySheetState extends State<CategorySheet> {
           const SheetDragHandle(),
           SheetHeader(
             title: _isEditing ? LocaleKeys.editCategorySheet_title.tr() : LocaleKeys.addCategorySheet_title.tr(),
-            buttonText: LocaleKeys.addCategorySheet_back.tr(),
+            buttonText: _isEditing ? LocaleKeys.addCategorySheet_back.tr() : LocaleKeys.addCategorySheet_cancel.tr(),
             onButtonPressed: () => context.pop(),
           ),
           Flexible(

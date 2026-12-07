@@ -10,7 +10,7 @@ class ShoppingListItemModel with _$ShoppingListItemModel {
 
   final ProductModel product;
 
-  final int quantity;
+  final double quantity;
 
   final bool isChecked;
 }

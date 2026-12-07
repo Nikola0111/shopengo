@@ -16,6 +16,7 @@ class ShoppingListSection extends StatelessWidget {
     required this.onIncreasePressed,
     required this.onDecreasePressed,
     required this.onCheckPressed,
+    required this.onQuantityChanged,
     super.key,
   });
 
@@ -25,6 +26,9 @@ class ShoppingListSection extends StatelessWidget {
   final ValueChanged<ProductModel> onIncreasePressed;
   final ValueChanged<ProductModel> onDecreasePressed;
   final ValueChanged<ProductModel> onCheckPressed;
+
+  /// Called with a quantity typed into a product's stepper.
+  final void Function(ProductModel product, double quantity) onQuantityChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -42,6 +46,7 @@ class ShoppingListSection extends StatelessWidget {
                 onIncreasePressed: () => onIncreasePressed(item.product),
                 onDecreasePressed: () => onDecreasePressed(item.product),
                 onCheckPressed: () => onCheckPressed(item.product),
+                onQuantityChanged: (quantity) => onQuantityChanged(item.product, quantity),
               ),
           ],
         ),

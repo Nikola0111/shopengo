@@ -23,7 +23,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -51,6 +51,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 6) {
         await m.createTable(shoppingHistoryTable);
         await m.createTable(shoppingHistoryItemTable);
+      }
+      if (from < 7) {
+        // Quantities became decimal, e.g. 1,5 kg. Recreating the tables copies the whole numbers over.
+        await m.alterTable(TableMigration(cartItemTable));
+        await m.alterTable(TableMigration(shoppingHistoryItemTable));
       }
     },
     // SQLite ignores foreign keys unless they're enabled per connection.
@@ -101,9 +106,10 @@ class ProductTable extends Table {
 class CartItemTable extends Table {
   IntColumn get storeId => integer().references(StoreTable, #id, onDelete: KeyAction.cascade)();
   IntColumn get productId => integer().references(ProductTable, #id, onDelete: KeyAction.cascade)();
+  // Zero once the product's unit changes, until a new amount is set.
   // Drift's check constraints reference the column's own getter.
   // ignore: recursive_getters
-  IntColumn get quantity => integer().check(quantity.isBiggerThanValue(0))();
+  RealColumn get quantity => real().check(quantity.isBiggerOrEqualValue(0))();
   // Whether the product was put in the basket while shopping.
   BoolColumn get isChecked => boolean().withDefault(const Constant(false))();
 
@@ -128,7 +134,7 @@ class ShoppingHistoryItemTable extends Table {
   IntColumn get shoppingHistoryId => integer().references(ShoppingHistoryTable, #id, onDelete: KeyAction.cascade)();
   TextColumn get productName => text().withLength(min: 1, max: 64)();
   TextColumn get amountType => textEnum<AmountType>()();
-  IntColumn get quantity => integer()();
+  RealColumn get quantity => real()();
   // Not filled in yet.
   RealColumn get price => real().withDefault(const Constant(0))();
 }

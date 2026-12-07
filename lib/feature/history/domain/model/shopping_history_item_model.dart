@@ -12,5 +12,5 @@ class ShoppingHistoryItemModel with _$ShoppingHistoryItemModel {
 
   final AmountType amountType;
 
-  final int quantity;
+  final double quantity;
 }

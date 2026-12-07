@@ -10,7 +10,7 @@ class CartItemModel with _$CartItemModel {
 
   final int productId;
 
-  final int quantity;
+  final double quantity;
 
   /// Whether the product was put in the basket while shopping.
   final bool isChecked;
