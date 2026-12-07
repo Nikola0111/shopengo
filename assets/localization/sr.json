@@ -10,12 +10,17 @@
     "noMoneySpend": "Nije potrošen novac",
     "numOfArticles": "Broj artikala: {articlesAmount}",
 
-    "productsBought": "Broj proizvoda: {count}",
+    "cartProducts": "Broj proizvoda: {count}",
     "noShoppings": "Nema kupovina",
     "history": "Istorija",
     "emptyTitle": "Još nemaš nijednu prodavnicu",
     "emptyDescription": "Dodaj prodavnicu u kojoj kupuješ i napravi prvu listu za kupovinu.",
     "addStore": "Dodaj prodavnicu"
+  },
+  "storeSheet": {
+    "done": "Gotovo",
+    "delete": "Obriši prodavnicu",
+    "deleteDescription": "Biće obrisani i lista za kupovinu i istorija kupovina."
   },
   "newStoreSheet": {
     "title": "Nova prodavnica",

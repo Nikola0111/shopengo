@@ -16,6 +16,7 @@ import 'package:spiskalica/feature/home/presentation/widgets/home_app_bar.dart';
 import 'package:spiskalica/feature/home/presentation/widgets/home_text_field.dart';
 import 'package:spiskalica/feature/home/presentation/widgets/new_store_sheet.dart';
 import 'package:spiskalica/feature/home/presentation/widgets/store_card.dart';
+import 'package:spiskalica/feature/home/presentation/widgets/store_sheet.dart';
 import 'package:spiskalica/feature/shopping/presentation/shopping_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -28,6 +29,14 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _homeTextFieldController = TextEditingController();
+  final _homeTextFieldFocusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _homeTextFieldController.dispose();
+    _homeTextFieldFocusNode.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +48,13 @@ class _HomeScreenState extends State<HomeScreen> {
           listener: (context, state) {
             if (state is HomeCreatingStoreState) {
               _homeTextFieldController.clear();
+            }
+            if ((state is HomeCreatingStoreState || state is HomeSearchingStoresState) &&
+                !_homeTextFieldFocusNode.hasFocus) {
+              // The field only becomes focusable once this state is built, so focus it after the frame.
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _homeTextFieldFocusNode.requestFocus();
+              });
             }
           },
           builder: (context, state) {
@@ -72,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             }
                           },
                           controller: _homeTextFieldController,
+                          focusNode: _homeTextFieldFocusNode,
                           onChanged: (value) {
                             final bloc = context.read<HomeBloc>();
                             if (bloc.state is HomeSearchingStoresState) {
@@ -91,6 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   store: store,
                                   onOpenStore: () => _openStore(context, store),
                                   onHistoryPressed: () => context.pushNamed(HistoryScreen.path, extra: store),
+                                  onMorePressed: () => _showStoreSheet(context, store),
                                 ),
                               );
                             },
@@ -117,6 +135,13 @@ class _HomeScreenState extends State<HomeScreen> {
     bloc.add(LoadStoresEvent());
   }
 
+  Future<void> _showStoreSheet(BuildContext context, StoreModel store) async {
+    final bloc = context.read<HomeBloc>();
+    if (await StoreSheet.show(context, store: store)) {
+      bloc.add(HomeDeleteStoreEvent(storeId: store.id));
+    }
+  }
+
   Future<void> _showNewStoreSheet(BuildContext context) async {
     final bloc = context.read<HomeBloc>();
     final storeName = await NewStoreSheet.show(context);
@@ -140,6 +165,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _onFieldCollapse() {
     _homeTextFieldController.clear();
-    FocusScope.of(context).unfocus();
+    _homeTextFieldFocusNode.unfocus();
   }
 }

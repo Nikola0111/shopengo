@@ -38,6 +38,9 @@ class StoreRepositoryImpl implements StoreRepository {
   }
 
   @override
+  Future<void> deleteStore(int storeId) => _storeDatasource.deleteStore(storeId);
+
+  @override
   Future<List<StoreModel>> searchByQuery(String query) async {
     final storeData = await _storeDatasource.searchByQuery(query);
     return _storeMapper.toDomainList(storeData);

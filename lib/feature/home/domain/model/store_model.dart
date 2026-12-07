@@ -12,6 +12,7 @@ class StoreModel with _$StoreModel {
     this.previousShoppingArticlesBought,
     this.previousShoppingDate,
     this.isShopping = false,
+    this.cartProductCount = 0,
   });
 
   /// Shown for amounts while stores don't have a currency set.
@@ -31,6 +32,9 @@ class StoreModel with _$StoreModel {
 
   /// Whether the store's list is being shopped, as opposed to prepared.
   final bool isShopping;
+
+  /// How many products are on the store's list.
+  final int cartProductCount;
 
   String get displayCurrency => currency ?? defaultCurrency;
 }

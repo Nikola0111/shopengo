@@ -65,4 +65,39 @@ void main() {
     expect(store.previousShoppingAmountSpent, isNull);
     expect(await cartDatasource.getCartItems(maxiId), hasLength(2));
   });
+
+  test('getAllStores counts the products in each store cart', () async {
+    final ideaId = await datasource.createStore('Idea');
+    final lidlId = await datasource.createStore('Lidl');
+    await cartDatasource.addProduct(storeId: ideaId, productId: milkId);
+    await cartDatasource.addProduct(storeId: ideaId, productId: milkId);
+
+    final stores = await datasource.getAllStores();
+
+    expect({for (final row in stores) row.store.id: row.cartProductCount}, {maxiId: 2, ideaId: 1, lidlId: 0});
+  });
+
+  test('deleteStore deletes the store with its cart and shopping history', () async {
+    await datasource.setShopping(storeId: maxiId, isShopping: true);
+    await cartDatasource.toggleChecked(storeId: maxiId, productId: milkId);
+    await datasource.finishShopping(storeId: maxiId, amountSpent: 250);
+
+    await datasource.deleteStore(maxiId);
+
+    expect(await datasource.getAllStores(), isEmpty);
+    expect(await cartDatasource.getCartItems(maxiId), isEmpty);
+    expect(await database.select(database.shoppingHistoryTable).get(), isEmpty);
+    expect(await database.select(database.shoppingHistoryItemTable).get(), isEmpty);
+  });
+
+  test('searchByQuery matches names ignoring case, Serbian letters included', () async {
+    final cacakId = await datasource.createStore('Čačak market');
+    await datasource.createStore('Idea');
+    await cartDatasource.addProduct(storeId: cacakId, productId: breadId);
+
+    final stores = await datasource.searchByQuery('čač');
+
+    expect(stores.map((row) => (row.store.id, row.cartProductCount)), [(cacakId, 1)]);
+    expect(await datasource.searchByQuery('MAXI'), hasLength(1));
+  });
 }
