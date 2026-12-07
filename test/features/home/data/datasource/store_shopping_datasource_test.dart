@@ -89,4 +89,15 @@ void main() {
     expect(await database.select(database.shoppingHistoryTable).get(), isEmpty);
     expect(await database.select(database.shoppingHistoryItemTable).get(), isEmpty);
   });
+
+  test('searchByQuery matches names ignoring case, Serbian letters included', () async {
+    final cacakId = await datasource.createStore('Čačak market');
+    await datasource.createStore('Idea');
+    await cartDatasource.addProduct(storeId: cacakId, productId: breadId);
+
+    final stores = await datasource.searchByQuery('čač');
+
+    expect(stores.map((row) => (row.store.id, row.cartProductCount)), [(cacakId, 1)]);
+    expect(await datasource.searchByQuery('MAXI'), hasLength(1));
+  });
 }

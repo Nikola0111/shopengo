@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:drift/extensions/native.dart';
 import 'package:spiskalica/core/presentation/utils/app_database.dart';
 
 class StoreDatasource {
@@ -6,17 +7,28 @@ class StoreDatasource {
   final AppDatabase _database;
 
   /// Every store, with how many products are in its cart.
-  ///
+  Future<List<({StoreTableData store, int cartProductCount})>> getAllStores() => _getStoresWithCartCounts();
+
+  /// Stores whose name contains [query], ignoring case, with how many products are in their cart.
+  Future<List<({StoreTableData store, int cartProductCount})>> searchByQuery(String query) =>
+      _getStoresWithCartCounts(query: query);
+
   /// Left joins the cart, so stores with an empty cart are counted as 0.
-  Future<List<({StoreTableData store, int cartProductCount})>> getAllStores() async {
+  ///
+  /// Filters by name with drift's [DriftNativeStringExtensions.containsCase], which, unlike `LIKE`, ignores the case
+  /// of non-English letters such as č and š too.
+  Future<List<({StoreTableData store, int cartProductCount})>> _getStoresWithCartCounts({String? query}) async {
     final stores = _database.storeTable;
     final cart = _database.cartItemTable;
     final cartProductCount = cart.productId.count();
-    final rows = await (_database.select(stores).join([leftOuterJoin(cart, cart.storeId.equalsExp(stores.id))])
-          ..addColumns([cartProductCount])
-          ..groupBy([stores.id])
-          ..orderBy([OrderingTerm.asc(stores.id)]))
-        .get();
+    final select = _database.select(stores).join([leftOuterJoin(cart, cart.storeId.equalsExp(stores.id))])
+      ..addColumns([cartProductCount])
+      ..groupBy([stores.id])
+      ..orderBy([OrderingTerm.asc(stores.id)]);
+    if (query != null && query.isNotEmpty) {
+      select.where(stores.storeName.containsCase(query));
+    }
+    final rows = await select.get();
     return [
       for (final row in rows) (store: row.readTable(stores), cartProductCount: row.read(cartProductCount) ?? 0),
     ];
@@ -86,12 +98,5 @@ class StoreDatasource {
             : const StoreTableCompanion(isShopping: Value(false)),
       );
     });
-  }
-
-  // TODO(vaneleey): Implement proper search with where keyword
-  Future<List<({StoreTableData store, int cartProductCount})>> searchByQuery(String query) async {
-    final data = await getAllStores();
-    data.removeWhere((e) => !e.store.storeName.toUpperCase().contains(query.toUpperCase()));
-    return data;
   }
 }
