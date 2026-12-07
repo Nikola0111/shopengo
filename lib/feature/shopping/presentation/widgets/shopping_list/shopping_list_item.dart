@@ -141,6 +141,10 @@ class _QuantityStepper extends StatefulWidget {
   final VoidCallback onDecreasePressed;
   final ValueChanged<double> onQuantityChanged;
 
+  /// Shared by the quantity label and field so switching between them doesn't shift the text.
+  static TextStyle textStyle(BuildContext context) =>
+      CustomTextStyles.of(context).semiBold14.copyWith(color: CustomColors.of(context).dark);
+
   @override
   State<_QuantityStepper> createState() => _QuantityStepperState();
 }
@@ -189,59 +193,86 @@ class _QuantityStepperState extends State<_QuantityStepper> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = CustomColors.of(context);
-    final textStyle = CustomTextStyles.of(context).semiBold14.copyWith(color: colors.dark);
+    final quantity = _isEditing
+        ? _QuantityField(controller: _controller, focusNode: _focusNode, amountType: widget.amountType)
+        : _QuantityLabel(quantity: widget.quantity, amountType: widget.amountType, onPressed: _onLabelPressed);
     return Material(
-      color: colors.fill,
+      color: CustomColors.of(context).fill,
       shape: const StadiumBorder(),
       clipBehavior: Clip.antiAlias,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           _StepperButton(symbol: '−', onPressed: widget.onDecreasePressed),
-          if (_isEditing)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 44,
-                  child: TextField(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    keyboardType: widget.amountType.quantityKeyboardType,
-                    inputFormatters: widget.amountType.quantityInputFormatters,
-                    textInputAction: TextInputAction.done,
-                    textAlign: TextAlign.end,
-                    style: textStyle,
-                    cursorColor: colors.primary,
-                    // The number pad has no done key, so tapping anywhere else saves.
-                    onTapOutside: (_) => _focusNode.unfocus(),
-                    onSubmitted: (_) => _focusNode.unfocus(),
-                    decoration: const InputDecoration(isCollapsed: true, border: InputBorder.none),
-                  ),
-                ),
-                Text(' ${widget.amountType.shortLabel}', style: textStyle),
-              ],
-            )
-          else
-            GestureDetector(
-              onTap: _onLabelPressed,
-              behavior: HitTestBehavior.opaque,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 44, minHeight: 34),
-                child: Center(
-                  widthFactor: 1,
-                  child: Text(
-                    widget.amountType.formatQuantity(widget.quantity),
-                    textAlign: TextAlign.center,
-                    style: textStyle,
-                  ),
-                ),
-              ),
-            ),
+          quantity,
           _StepperButton(symbol: '+', onPressed: widget.onIncreasePressed),
         ],
       ),
+    );
+  }
+}
+
+/// The stepper's quantity with its unit, e.g. 1.5 kg.
+class _QuantityLabel extends StatelessWidget {
+  const new({required this.quantity, required this.amountType, required this.onPressed});
+
+  final double quantity;
+  final AmountType amountType;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onPressed,
+      behavior: HitTestBehavior.opaque,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 44, minHeight: 34),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            amountType.formatQuantity(quantity),
+            textAlign: TextAlign.center,
+            style: _QuantityStepper.textStyle(context),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The stepper's quantity being typed, with its unit after it.
+class _QuantityField extends StatelessWidget {
+  const new({required this.controller, required this.focusNode, required this.amountType});
+
+  final TextEditingController controller;
+  final FocusNode focusNode;
+  final AmountType amountType;
+
+  @override
+  Widget build(BuildContext context) {
+    final textStyle = _QuantityStepper.textStyle(context);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: 44,
+          child: TextField(
+            controller: controller,
+            focusNode: focusNode,
+            keyboardType: amountType.quantityKeyboardType,
+            inputFormatters: amountType.quantityInputFormatters,
+            textInputAction: TextInputAction.done,
+            textAlign: TextAlign.end,
+            style: textStyle,
+            cursorColor: CustomColors.of(context).primary,
+            // The number pad has no done key, so tapping anywhere else saves.
+            onTapOutside: (_) => focusNode.unfocus(),
+            onSubmitted: (_) => focusNode.unfocus(),
+            decoration: const InputDecoration(isCollapsed: true, border: InputBorder.none),
+          ),
+        ),
+        Text(' ${amountType.shortLabel}', style: textStyle),
+      ],
     );
   }
 }
