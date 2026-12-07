@@ -69,8 +69,8 @@ void main() {
   test('getAllStores counts the products in each store cart', () async {
     final ideaId = await datasource.createStore('Idea');
     final lidlId = await datasource.createStore('Lidl');
-    await cartDatasource.addProduct(storeId: ideaId, productId: milkId);
-    await cartDatasource.addProduct(storeId: ideaId, productId: milkId);
+    await cartDatasource.addProduct(storeId: ideaId, productId: milkId, quantity: 1, step: 1);
+    await cartDatasource.addProduct(storeId: ideaId, productId: milkId, quantity: 1, step: 1);
 
     final stores = await datasource.getAllStores();
 
@@ -93,7 +93,7 @@ void main() {
   test('searchByQuery matches names ignoring case, Serbian letters included', () async {
     final cacakId = await datasource.createStore('Čačak market');
     await datasource.createStore('Idea');
-    await cartDatasource.addProduct(storeId: cacakId, productId: breadId);
+    await cartDatasource.addProduct(storeId: cacakId, productId: breadId, quantity: 1, step: 1);
 
     final stores = await datasource.searchByQuery('čač');
 
