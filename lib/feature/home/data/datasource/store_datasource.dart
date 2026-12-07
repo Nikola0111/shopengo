@@ -5,21 +5,25 @@ class StoreDatasource {
   const new(this._database);
   final AppDatabase _database;
 
-  Future<List<StoreTableData>> getAllStores() => _database.storeTable.all().get();
+  /// Every store, with how many products are in its cart.
+  ///
+  /// Left joins the cart, so stores with an empty cart are counted as 0.
+  Future<List<({StoreTableData store, int cartProductCount})>> getAllStores() async {
+    final stores = _database.storeTable;
+    final cart = _database.cartItemTable;
+    final cartProductCount = cart.productId.count();
+    final rows = await (_database.select(stores).join([leftOuterJoin(cart, cart.storeId.equalsExp(stores.id))])
+          ..addColumns([cartProductCount])
+          ..groupBy([stores.id])
+          ..orderBy([OrderingTerm.asc(stores.id)]))
+        .get();
+    return [
+      for (final row in rows) (store: row.readTable(stores), cartProductCount: row.read(cartProductCount) ?? 0),
+    ];
+  }
 
   Future<StoreTableData> getStore(int storeId) =>
       (_database.select(_database.storeTable)..where((t) => t.id.equals(storeId))).getSingle();
-
-  /// How many products are in each store's cart, by store id. Stores with an empty cart are left out.
-  Future<Map<int, int>> getCartProductCounts() async {
-    final cart = _database.cartItemTable;
-    final count = cart.productId.count();
-    final rows = await (_database.selectOnly(cart)
-          ..addColumns([cart.storeId, count])
-          ..groupBy([cart.storeId]))
-        .get();
-    return {for (final row in rows) row.read(cart.storeId)!: row.read(count)!};
-  }
 
   /// Deletes the store together with its cart and shopping history.
   Future<void> deleteStore(int storeId) {
@@ -85,9 +89,9 @@ class StoreDatasource {
   }
 
   // TODO(vaneleey): Implement proper search with where keyword
-  Future<List<StoreTableData>> searchByQuery(String query) async {
-    final data = await _database.storeTable.all().get();
-    data.removeWhere((e) => !e.storeName.toUpperCase().contains(query.toUpperCase()));
+  Future<List<({StoreTableData store, int cartProductCount})>> searchByQuery(String query) async {
+    final data = await getAllStores();
+    data.removeWhere((e) => !e.store.storeName.toUpperCase().contains(query.toUpperCase()));
     return data;
   }
 }

@@ -17,7 +17,6 @@ class StoreMapper {
     );
   }
 
-  /// Maps stores, taking each one's cart size from [cartProductCounts], keyed by store id.
-  List<StoreModel> toDomainList(List<StoreTableData> data, {Map<int, int> cartProductCounts = const {}}) =>
-      data.map((store) => toDomain(store, cartProductCount: cartProductCounts[store.id] ?? 0)).toList();
+  List<StoreModel> toDomainList(List<({StoreTableData store, int cartProductCount})> data) =>
+      data.map((row) => toDomain(row.store, cartProductCount: row.cartProductCount)).toList();
 }

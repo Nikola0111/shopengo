@@ -12,8 +12,7 @@ class StoreRepositoryImpl implements StoreRepository {
   @override
   Future<List<StoreModel>> getAllStores() async {
     final storeData = await _storeDatasource.getAllStores();
-    final cartProductCounts = await _storeDatasource.getCartProductCounts();
-    return _storeMapper.toDomainList(storeData, cartProductCounts: cartProductCounts);
+    return _storeMapper.toDomainList(storeData);
   }
 
   @override
@@ -44,7 +43,6 @@ class StoreRepositoryImpl implements StoreRepository {
   @override
   Future<List<StoreModel>> searchByQuery(String query) async {
     final storeData = await _storeDatasource.searchByQuery(query);
-    final cartProductCounts = await _storeDatasource.getCartProductCounts();
-    return _storeMapper.toDomainList(storeData, cartProductCounts: cartProductCounts);
+    return _storeMapper.toDomainList(storeData);
   }
 }

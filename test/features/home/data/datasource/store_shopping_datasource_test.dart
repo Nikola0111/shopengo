@@ -66,13 +66,15 @@ void main() {
     expect(await cartDatasource.getCartItems(maxiId), hasLength(2));
   });
 
-  test('getCartProductCounts counts the products in each store cart, leaving out empty ones', () async {
+  test('getAllStores counts the products in each store cart', () async {
     final ideaId = await datasource.createStore('Idea');
-    await datasource.createStore('Lidl');
+    final lidlId = await datasource.createStore('Lidl');
     await cartDatasource.addProduct(storeId: ideaId, productId: milkId);
     await cartDatasource.addProduct(storeId: ideaId, productId: milkId);
 
-    expect(await datasource.getCartProductCounts(), {maxiId: 2, ideaId: 1});
+    final stores = await datasource.getAllStores();
+
+    expect({for (final row in stores) row.store.id: row.cartProductCount}, {maxiId: 2, ideaId: 1, lidlId: 0});
   });
 
   test('deleteStore deletes the store with its cart and shopping history', () async {
