@@ -48,6 +48,13 @@ class _HomeScreenState extends State<HomeScreen> {
             if (state is HomeCreatingStoreState) {
               _homeTextFieldController.clear();
             }
+            if ((state is HomeCreatingStoreState || state is HomeSearchingStoresState) &&
+                !_homeTextFieldFocusNode.hasFocus) {
+              // The field only becomes focusable once this state is built, so focus it after the frame.
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) _homeTextFieldFocusNode.requestFocus();
+              });
+            }
           },
           builder: (context, state) {
             if (state is HomeStoresReadyState || state is HomeCreatingStoreState || state is HomeSearchingStoresState) {
