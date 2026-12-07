@@ -46,8 +46,14 @@ void main() {
     cartRepository = MockCartRepository();
     categoryRepository = MockCategoryRepository();
     storeRepository = MockStoreRepository();
-    when(cartRepository.addProduct(storeId: anyNamed('storeId'), productId: anyNamed('productId')))
-        .thenAnswer((_) async {});
+    when(
+      cartRepository.addProduct(
+        storeId: anyNamed('storeId'),
+        productId: anyNamed('productId'),
+        quantity: anyNamed('quantity'),
+        step: anyNamed('step'),
+      ),
+    ).thenAnswer((_) async {});
   });
 
   blocTest<ShoppingBloc, ShoppingState>(
@@ -101,7 +107,7 @@ void main() {
     expect: () => [
       ShoppingState(products: [milk], cartQuantities: const {1: 2}),
     ],
-    verify: (_) => verify(cartRepository.addProduct(storeId: storeId, productId: 1)).called(1),
+    verify: (_) => verify(cartRepository.addProduct(storeId: storeId, productId: 1, quantity: 1, step: 0.5)).called(1),
   );
 
   test("should group this store's cart products by category, in category order", () {
@@ -126,7 +132,7 @@ void main() {
   blocTest<ShoppingBloc, ShoppingState>(
     "should take a product off this store's cart and reload it",
     setUp: () {
-      when(cartRepository.decreaseQuantity(storeId: storeId, productId: 1)).thenAnswer((_) async {});
+      when(cartRepository.decreaseQuantity(storeId: storeId, productId: 1, step: 0.5)).thenAnswer((_) async {});
       when(cartRepository.getCartItems(storeId)).thenAnswer((_) async => []);
     },
     build: buildBloc,
@@ -135,7 +141,7 @@ void main() {
     expect: () => [
       ShoppingState(products: [milk]),
     ],
-    verify: (_) => verify(cartRepository.decreaseQuantity(storeId: storeId, productId: 1)).called(1),
+    verify: (_) => verify(cartRepository.decreaseQuantity(storeId: storeId, productId: 1, step: 0.5)).called(1),
   );
 
   blocTest<ShoppingBloc, ShoppingState>(
@@ -151,7 +157,7 @@ void main() {
     ],
     verify: (_) {
       verifyNever(productRepository.createProduct(name: anyNamed('name'), amountType: anyNamed('amountType')));
-      verify(cartRepository.addProduct(storeId: storeId, productId: 1)).called(1);
+      verify(cartRepository.addProduct(storeId: storeId, productId: 1, quantity: 1, step: 0.5)).called(1);
     },
   );
 
@@ -170,7 +176,7 @@ void main() {
     expect: () => [
       ShoppingState(products: [milk, bread], categories: [other], cartQuantities: const {2: 1}),
     ],
-    verify: (_) => verify(cartRepository.addProduct(storeId: storeId, productId: 2)).called(1),
+    verify: (_) => verify(cartRepository.addProduct(storeId: storeId, productId: 2, quantity: 1, step: 1)).called(1),
   );
 
   blocTest<ShoppingBloc, ShoppingState>(
@@ -184,13 +190,12 @@ void main() {
     },
     build: buildBloc,
     seed: () => ShoppingState(products: [milk], categories: [other, baby]),
-    act: (bloc) => bloc.add(
-      ShoppingSubmitProductEvent(productName: 'Pelene', amountType: AmountType.pack, categoryId: baby.id),
-    ),
+    act: (bloc) =>
+        bloc.add(ShoppingSubmitProductEvent(productName: 'Pelene', amountType: AmountType.pack, categoryId: baby.id)),
     verify: (_) {
       verify(productRepository.createProduct(name: 'Pelene', amountType: AmountType.pack, categoryId: baby.id))
           .called(1);
-      verify(cartRepository.addProduct(storeId: storeId, productId: 3)).called(1);
+      verify(cartRepository.addProduct(storeId: storeId, productId: 3, quantity: 1, step: 1)).called(1);
     },
   );
 
@@ -202,15 +207,18 @@ void main() {
   );
 
   blocTest<ShoppingBloc, ShoppingState>(
-    'should save an edited product with a trimmed name and refresh category counts',
+    'should save an edited product with a trimmed name, refresh category counts and reset a changed unit',
     setUp: () {
+      when(cartRepository.resetQuantity(1)).thenAnswer((_) async {});
+      when(cartRepository.getCartItems(storeId))
+          .thenAnswer((_) async => [CartItemModel(storeId: storeId, productId: 1, quantity: 0)]);
       final editedMilk = milk.copyWith(name: 'Mleko 2%', amountType: AmountType.pack, categoryId: baby.id);
       when(productRepository.updateProduct(editedMilk)).thenAnswer((_) async => true);
       when(productRepository.getAllProducts()).thenAnswer((_) async => [editedMilk, bread]);
       when(categoryRepository.getAllCategories()).thenAnswer((_) async => [other, baby]);
     },
     build: buildBloc,
-    seed: () => ShoppingState(products: [milk, bread], categories: [other]),
+    seed: () => ShoppingState(products: [milk, bread], categories: [other], cartQuantities: const {1: 2}),
     act: (bloc) => bloc.add(
       ShoppingUpdateProductEvent(
         product: milk.copyWith(name: ' Mleko 2% ', amountType: AmountType.pack, categoryId: baby.id),
@@ -218,10 +226,35 @@ void main() {
     ),
     expect: () => [
       ShoppingState(
-        products: [milk.copyWith(name: 'Mleko 2%', amountType: AmountType.pack, categoryId: baby.id), bread],
+        products: [
+          milk.copyWith(name: 'Mleko 2%', amountType: AmountType.pack, categoryId: baby.id),
+          bread,
+        ],
         categories: [other, baby],
+        cartQuantities: const {1: 0},
       ),
     ],
+    verify: (_) => verify(cartRepository.resetQuantity(1)).called(1),
+  );
+
+  blocTest<ShoppingBloc, ShoppingState>(
+    'should keep the quantity when the unit stays the same',
+    setUp: () {
+      when(productRepository.updateProduct(milk.copyWith(name: 'Mleko 2%'))).thenAnswer((_) async => true);
+      when(productRepository.getAllProducts()).thenAnswer((_) async => [milk.copyWith(name: 'Mleko 2%')]);
+      when(categoryRepository.getAllCategories()).thenAnswer((_) async => [other]);
+    },
+    build: buildBloc,
+    seed: () => ShoppingState(products: [milk], categories: [other], cartQuantities: const {1: 2}),
+    act: (bloc) => bloc.add(ShoppingUpdateProductEvent(product: milk.copyWith(name: 'Mleko 2%'))),
+    expect: () => [
+      ShoppingState(
+        products: [milk.copyWith(name: 'Mleko 2%')],
+        categories: [other],
+        cartQuantities: const {1: 2},
+      ),
+    ],
+    verify: (_) => verifyNever(cartRepository.resetQuantity(any)),
   );
 
   blocTest<ShoppingBloc, ShoppingState>(
@@ -277,11 +310,15 @@ void main() {
     },
     build: buildBloc,
     seed: () => ShoppingState(categories: [baby, other]),
-    act: (bloc) => bloc.add(
-      ShoppingUpdateCategoryEvent(categoryId: baby.id, title: ' Beba ', color: const Color(0xFF4EA4DF)),
-    ),
+    act: (bloc) =>
+        bloc.add(ShoppingUpdateCategoryEvent(categoryId: baby.id, title: ' Beba ', color: const Color(0xFF4EA4DF))),
     expect: () => [
-      ShoppingState(categories: [baby.copyWith(title: 'Beba', color: const Color(0xFF4EA4DF)), other]),
+      ShoppingState(
+        categories: [
+          baby.copyWith(title: 'Beba', color: const Color(0xFF4EA4DF)),
+          other,
+        ],
+      ),
     ],
   );
 
@@ -304,7 +341,10 @@ void main() {
       when(categoryRepository.getAllCategories()).thenAnswer((_) async => [other]);
     },
     build: buildBloc,
-    seed: () => ShoppingState(products: [milk.copyWith(categoryId: baby.id)], categories: [baby, other]),
+    seed: () => ShoppingState(
+      products: [milk.copyWith(categoryId: baby.id)],
+      categories: [baby, other],
+    ),
     act: (bloc) => bloc.add(ShoppingDeleteCategoryEvent(categoryId: baby.id)),
     expect: () => [
       ShoppingState(products: [milk], categories: [other]),
@@ -340,8 +380,7 @@ void main() {
 
   blocTest<ShoppingBloc, ShoppingState>(
     'should start shopping',
-    setUp: () =>
-        when(storeRepository.setShopping(storeId: storeId, isShopping: true)).thenAnswer((_) async {}),
+    setUp: () => when(storeRepository.setShopping(storeId: storeId, isShopping: true)).thenAnswer((_) async {}),
     build: buildBloc,
     seed: () => const ShoppingState(cartQuantities: {1: 1}),
     act: (bloc) => bloc.add(ShoppingStartShoppingEvent()),
@@ -353,8 +392,7 @@ void main() {
 
   blocTest<ShoppingBloc, ShoppingState>(
     'should go back to preparation, keeping checked products',
-    setUp: () =>
-        when(storeRepository.setShopping(storeId: storeId, isShopping: false)).thenAnswer((_) async {}),
+    setUp: () => when(storeRepository.setShopping(storeId: storeId, isShopping: false)).thenAnswer((_) async {}),
     build: buildBloc,
     seed: () => const ShoppingState(cartQuantities: {1: 1}, checkedProductIds: {1}, isShopping: true),
     act: (bloc) => bloc.add(ShoppingBackToPreparationEvent()),
@@ -401,5 +439,51 @@ void main() {
       const ShoppingState(cartQuantities: {2: 1}, previousShoppingAmountSpent: 3000),
     ],
     verify: (_) => verify(storeRepository.finishShopping(storeId: storeId, amountSpent: 3000)).called(1),
+  );
+
+  blocTest<ShoppingBloc, ShoppingState>(
+    'should put the typed amount of a new product on the list',
+    setUp: () {
+      when(categoryRepository.getAllCategories()).thenAnswer((_) async => [other]);
+      when(productRepository.createProduct(name: 'Jabuke', amountType: AmountType.kilogram)).thenAnswer((_) async => 4);
+      when(productRepository.getAllProducts()).thenAnswer((_) async => [milk]);
+      when(cartRepository.getCartItems(storeId)).thenAnswer((_) async => []);
+    },
+    build: buildBloc,
+    seed: () => ShoppingState(products: [milk]),
+    act: (bloc) =>
+        bloc.add(ShoppingSubmitProductEvent(productName: 'Jabuke', amountType: AmountType.kilogram, quantity: 1.5)),
+    verify: (_) =>
+        verify(cartRepository.addProduct(storeId: storeId, productId: 4, quantity: 1.5, step: 0.5)).called(1),
+  );
+
+  blocTest<ShoppingBloc, ShoppingState>(
+    'should save a typed quantity and reload the cart',
+    setUp: () {
+      when(cartRepository.updateQuantity(storeId: storeId, productId: 1, quantity: 2.5)).thenAnswer((_) async => true);
+      when(cartRepository.getCartItems(storeId))
+          .thenAnswer((_) async => [CartItemModel(storeId: storeId, productId: 1, quantity: 2.5)]);
+    },
+    build: buildBloc,
+    seed: () => ShoppingState(products: [milk], cartQuantities: const {1: 1}),
+    act: (bloc) => bloc.add(ShoppingUpdateQuantityEvent(productId: 1, quantity: 2.5)),
+    expect: () => [
+      ShoppingState(products: [milk], cartQuantities: const {1: 2.5}),
+    ],
+  );
+
+  blocTest<ShoppingBloc, ShoppingState>(
+    'should ignore a typed quantity of zero',
+    build: buildBloc,
+    seed: () => ShoppingState(products: [milk], cartQuantities: const {1: 1}),
+    act: (bloc) => bloc.add(ShoppingUpdateQuantityEvent(productId: 1, quantity: 0)),
+    expect: () => <ShoppingState>[],
+    verify: (_) => verifyNever(
+      cartRepository.updateQuantity(
+        storeId: anyNamed('storeId'),
+        productId: anyNamed('productId'),
+        quantity: anyNamed('quantity'),
+      ),
+    ),
   );
 }

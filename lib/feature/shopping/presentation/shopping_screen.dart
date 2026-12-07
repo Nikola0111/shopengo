@@ -112,6 +112,9 @@ class ShoppingScreen extends StatelessWidget {
                                 ),
                                 onCheckPressed: (product) =>
                                     context.read<ShoppingBloc>().add(ShoppingToggleCheckedEvent(productId: product.id)),
+                                onQuantityChanged: (product, quantity) => context.read<ShoppingBloc>().add(
+                                  ShoppingUpdateQuantityEvent(productId: product.id, quantity: quantity),
+                                ),
                               );
                             },
                           ),

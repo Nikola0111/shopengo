@@ -22,8 +22,8 @@ void main() {
     maxiId = await datasource.createStore('Maxi');
     milkId = await productDatasource.createProduct(name: 'Mleko', amountType: AmountType.liter);
     breadId = await productDatasource.createProduct(name: 'Hleb', amountType: AmountType.piece);
-    await cartDatasource.addProduct(storeId: maxiId, productId: milkId);
-    await cartDatasource.addProduct(storeId: maxiId, productId: breadId);
+    await cartDatasource.addProduct(storeId: maxiId, productId: milkId, quantity: 1, step: 1);
+    await cartDatasource.addProduct(storeId: maxiId, productId: breadId, quantity: 1, step: 1);
   });
 
   tearDown(() => database.close());

@@ -129,7 +129,7 @@ class _ShoppingHistoryItems extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       Text(
-                        '${item.quantity} ${item.amountType.shortLabel}',
+                        item.amountType.formatQuantity(item.quantity),
                         style: textStyles.semiBold14.copyWith(color: colors.quantityText),
                       ),
                     ],

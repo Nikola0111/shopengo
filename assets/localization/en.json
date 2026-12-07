@@ -19,7 +19,7 @@
   },
   "newStoreSheet": {
     "title": "New store",
-    "done": "Done",
+    "cancel": "Cancel",
     "nameHint": "e.g. Maxi, Idea, farmers market…",
     "add": "Add store"
   },
@@ -77,8 +77,10 @@
     "newProductSubtitle": "Entered once, saved for all stores",
     "unit": "Unit",
     "category": "Category",
+    "quantity": "Amount",
     "newCategory": "New",
     "saveAndAdd": "Save and add to list",
+    "cancel": "Cancel",
     "manageCategories": "Manage categories"
   },
   "editProductSheet": {
@@ -106,6 +108,7 @@
   "addCategorySheet": {
     "title": "New category",
     "back": "Back",
+    "cancel": "Cancel",
     "titleHint": "e.g. Baby, Pets, Frozen",
     "color": "Color",
     "preview": "Preview",

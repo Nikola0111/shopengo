@@ -19,6 +19,7 @@ class ShoppingQueryProductsEvent extends ShoppingEvent {
   List<Object?> get props => [query];
 }
 
+/// Puts the product's default amount on the list, or adds a step of its unit when it's already there.
 class ShoppingAddProductEvent extends ShoppingEvent {
   new({required this.productId});
   final int productId;
@@ -27,7 +28,7 @@ class ShoppingAddProductEvent extends ShoppingEvent {
   List<Object?> get props => [productId];
 }
 
-/// Takes one of the product off the list, removing it once none are left.
+/// Takes a step of the product's unit off the list, removing it once nothing is left.
 class ShoppingDecreaseQuantityEvent extends ShoppingEvent {
   new({required this.productId});
   final int productId;
@@ -36,20 +37,32 @@ class ShoppingDecreaseQuantityEvent extends ShoppingEvent {
   List<Object?> get props => [productId];
 }
 
+/// Sets the product's quantity on the list to a typed [quantity].
+class ShoppingUpdateQuantityEvent extends ShoppingEvent {
+  new({required this.productId, required this.quantity});
+  final int productId;
+  final double quantity;
+
+  @override
+  List<Object?> get props => [productId, quantity];
+}
+
 /// Adds the product with [productName] to the list, creating it first if no saved product has that name.
 ///
-/// [amountType] and [categoryId] only apply when a new product is created.
+/// [amountType], [categoryId] and [quantity] only apply when a new product is created. Without a [quantity], the
+/// unit's default amount goes on the list.
 class ShoppingSubmitProductEvent extends ShoppingEvent {
-  new({required this.productName, this.amountType = AmountType.piece, this.categoryId});
+  new({required this.productName, this.amountType = AmountType.piece, this.categoryId, this.quantity});
   final String productName;
   final AmountType amountType;
   final int? categoryId;
+  final double? quantity;
 
   @override
-  List<Object?> get props => [productName, amountType, categoryId];
+  List<Object?> get props => [productName, amountType, categoryId, quantity];
 }
 
-/// Saves the edited [product]'s name, unit and category.
+/// Saves the edited [product]'s name, unit and category. A new unit resets its quantity on every list to zero.
 class ShoppingUpdateProductEvent extends ShoppingEvent {
   new({required this.product});
   final ProductModel product;

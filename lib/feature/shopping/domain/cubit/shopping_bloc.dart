@@ -4,6 +4,7 @@ import 'package:spiskalica/feature/category/data/repository/category_repository.
 import 'package:spiskalica/feature/category/domain/model/category_model.dart';
 import 'package:spiskalica/feature/home/data/repository/store_repository.dart';
 import 'package:spiskalica/feature/product/data/repository/product_repository.dart';
+import 'package:spiskalica/feature/product/domain/model/amount_type.dart';
 import 'package:spiskalica/feature/shopping/domain/cubit/shopping_event.dart';
 import 'package:spiskalica/feature/shopping/domain/cubit/shopping_state.dart';
 
@@ -48,12 +49,31 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
     });
 
     on<ShoppingAddProductEvent>((event, emit) async {
-      await _cartRepository.addProduct(storeId: storeId, productId: event.productId);
+      final amountType = state.amountTypeOf(event.productId);
+      if (amountType == null) {
+        return;
+      }
+
+      await _addToCart(productId: event.productId, amountType: amountType);
       emit(await _withReloadedCart(state));
     });
 
     on<ShoppingDecreaseQuantityEvent>((event, emit) async {
-      await _cartRepository.decreaseQuantity(storeId: storeId, productId: event.productId);
+      final amountType = state.amountTypeOf(event.productId);
+      if (amountType == null) {
+        return;
+      }
+
+      await _cartRepository.decreaseQuantity(storeId: storeId, productId: event.productId, step: amountType.step);
+      emit(await _withReloadedCart(state));
+    });
+
+    on<ShoppingUpdateQuantityEvent>((event, emit) async {
+      if (event.quantity <= 0) {
+        return;
+      }
+
+      await _cartRepository.updateQuantity(storeId: storeId, productId: event.productId, quantity: event.quantity);
       emit(await _withReloadedCart(state));
     });
 
@@ -66,19 +86,23 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
       final existingProduct = state.products
           .where((e) => e.name.toUpperCase() == productName.toUpperCase())
           .firstOrNull;
-      final productId =
-          existingProduct?.id ??
-          await _productRepository.createProduct(
-            name: productName,
-            amountType: event.amountType,
-            categoryId: event.categoryId,
-          );
-      await _cartRepository.addProduct(storeId: storeId, productId: productId);
-
       if (existingProduct != null) {
+        await _addToCart(productId: existingProduct.id, amountType: existingProduct.amountType);
         emit(await _withReloadedCart(state.copyWith(query: '')));
         return;
       }
+
+      final productId = await _productRepository.createProduct(
+        name: productName,
+        amountType: event.amountType,
+        categoryId: event.categoryId,
+      );
+      final quantity = event.quantity;
+      await _addToCart(
+        productId: productId,
+        amountType: event.amountType,
+        quantity: quantity != null && quantity > 0 ? quantity : null,
+      );
 
       // A new product changes its category's product count.
       emit(
@@ -99,13 +123,16 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
       }
 
       await _productRepository.updateProduct(product);
+      final isUnitChanged = state.amountTypeOf(product.id) != product.amountType;
+      if (isUnitChanged) {
+        await _cartRepository.resetQuantity(product.id);
+      }
       // The category may have changed, which changes product counts.
-      emit(
-        state.copyWith(
-          products: await _productRepository.getAllProducts(),
-          categories: await _categoryRepository.getAllCategories(),
-        ),
+      final updated = state.copyWith(
+        products: await _productRepository.getAllProducts(),
+        categories: await _categoryRepository.getAllCategories(),
       );
+      emit(isUnitChanged ? await _withReloadedCart(updated) : updated);
     });
 
     on<ShoppingDeleteProductEvent>((event, emit) async {
@@ -181,6 +208,16 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
         ),
       );
     });
+  }
+
+  /// Puts [quantity], or the unit's default amount, on the list, or adds a step when the product is already there.
+  Future<void> _addToCart({required int productId, required AmountType amountType, double? quantity}) {
+    return _cartRepository.addProduct(
+      storeId: storeId,
+      productId: productId,
+      quantity: quantity ?? amountType.defaultQuantity,
+      step: amountType.step,
+    );
   }
 
   /// Copies [state] with this store's cart reloaded.

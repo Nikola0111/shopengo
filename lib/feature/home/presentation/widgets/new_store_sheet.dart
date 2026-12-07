@@ -49,7 +49,7 @@ class _NewStoreSheetState extends State<NewStoreSheet> {
           const SheetDragHandle(),
           SheetHeader(
             title: LocaleKeys.newStoreSheet_title.tr(),
-            buttonText: LocaleKeys.newStoreSheet_done.tr(),
+            buttonText: LocaleKeys.newStoreSheet_cancel.tr(),
             onButtonPressed: () => context.pop(),
           ),
           Padding(

@@ -34,7 +34,7 @@ void main() {
   Future<void> buy(int storeId, Map<int, int> quantities, {double? amountSpent}) async {
     for (final MapEntry(key: productId, value: quantity) in quantities.entries) {
       for (var i = 0; i < quantity; i++) {
-        await cartDatasource.addProduct(storeId: storeId, productId: productId);
+        await cartDatasource.addProduct(storeId: storeId, productId: productId, quantity: 1, step: 1);
       }
       await cartDatasource.toggleChecked(storeId: storeId, productId: productId);
     }
@@ -46,9 +46,9 @@ void main() {
   });
 
   test('finishing saves the checked products with their quantities and the amount spent', () async {
-    await cartDatasource.addProduct(storeId: maxiId, productId: milkId);
-    await cartDatasource.addProduct(storeId: maxiId, productId: milkId);
-    await cartDatasource.addProduct(storeId: maxiId, productId: breadId);
+    await cartDatasource.addProduct(storeId: maxiId, productId: milkId, quantity: 1, step: 1);
+    await cartDatasource.addProduct(storeId: maxiId, productId: milkId, quantity: 1, step: 1);
+    await cartDatasource.addProduct(storeId: maxiId, productId: breadId, quantity: 1, step: 1);
     await cartDatasource.toggleChecked(storeId: maxiId, productId: milkId);
 
     await storeDatasource.finishShopping(storeId: maxiId, amountSpent: 450);
@@ -62,7 +62,7 @@ void main() {
   });
 
   test('finishing with nothing checked saves nothing', () async {
-    await cartDatasource.addProduct(storeId: maxiId, productId: milkId);
+    await cartDatasource.addProduct(storeId: maxiId, productId: milkId, quantity: 1, step: 1);
 
     await storeDatasource.finishShopping(storeId: maxiId);
 

@@ -16,14 +16,22 @@ class CartRepositoryImpl implements CartRepository {
   }
 
   @override
-  Future<void> addProduct({required int storeId, required int productId}) {
-    return _cartDatasource.addProduct(storeId: storeId, productId: productId);
+  Future<void> addProduct({
+    required int storeId,
+    required int productId,
+    required double quantity,
+    required double step,
+  }) {
+    return _cartDatasource.addProduct(storeId: storeId, productId: productId, quantity: quantity, step: step);
   }
 
   @override
-  Future<void> decreaseQuantity({required int storeId, required int productId}) {
-    return _cartDatasource.decreaseQuantity(storeId: storeId, productId: productId);
+  Future<void> decreaseQuantity({required int storeId, required int productId, required double step}) {
+    return _cartDatasource.decreaseQuantity(storeId: storeId, productId: productId, step: step);
   }
+
+  @override
+  Future<void> resetQuantity(int productId) => _cartDatasource.resetQuantity(productId);
 
   @override
   Future<void> toggleChecked({required int storeId, required int productId}) {
@@ -31,7 +39,7 @@ class CartRepositoryImpl implements CartRepository {
   }
 
   @override
-  Future<bool> updateQuantity({required int storeId, required int productId, required int quantity}) {
+  Future<bool> updateQuantity({required int storeId, required int productId, required double quantity}) {
     return _cartDatasource.updateQuantity(storeId: storeId, productId: productId, quantity: quantity);
   }
 

@@ -50,6 +50,7 @@ class _AddProductSheetState extends State<AddProductSheet> {
   static const int _expandedQueryLength = 3;
 
   final _controller = TextEditingController();
+  final _quantityController = TextEditingController(text: _defaultQuantityText(AmountType.piece));
   bool _isLongQuery = false;
   bool _isNewProductExpanded = false;
   AmountType _amountType = AmountType.piece;
@@ -58,7 +59,20 @@ class _AddProductSheetState extends State<AddProductSheet> {
   @override
   void dispose() {
     _controller.dispose();
+    _quantityController.dispose();
     super.dispose();
+  }
+
+  static String _defaultQuantityText(AmountType amountType) =>
+      AmountTypeExtension.editableQuantity(amountType.defaultQuantity);
+
+  /// A different unit has a different sensible amount, e.g. 500 g but 1 kg.
+  void _onAmountTypeSelected(AmountType amountType) {
+    if (amountType == _amountType) {
+      return;
+    }
+    _quantityController.text = _defaultQuantityText(amountType);
+    setState(() => _amountType = amountType);
   }
 
   void _onQueryChanged(String query) {
@@ -80,9 +94,21 @@ class _AddProductSheetState extends State<AddProductSheet> {
         productName: productName,
         amountType: _amountType,
         categoryId: bloc.state.existingCategoryId(_categoryId),
+        quantity: AmountTypeExtension.parseQuantity(_quantityController.text),
       ),
     );
+    _resetNewProduct();
+  }
+
+  /// Leaves creating a new product, clearing what was typed so the sheet goes back to the product list.
+  void _onCancelNewProduct() {
+    context.read<ShoppingBloc>().add(ShoppingQueryProductsEvent(query: ''));
+    _resetNewProduct();
+  }
+
+  void _resetNewProduct() {
     _controller.clear();
+    _quantityController.text = _defaultQuantityText(AmountType.piece);
     setState(() {
       _isLongQuery = false;
       _isNewProductExpanded = false;
@@ -136,12 +162,14 @@ class _AddProductSheetState extends State<AddProductSheet> {
                           isExpanded: _isNewProductExpanded,
                           onExpandToggled: () => setState(() => _isNewProductExpanded = !_isNewProductExpanded),
                           amountType: _amountType,
-                          onAmountTypeSelected: (amountType) => setState(() => _amountType = amountType),
+                          onAmountTypeSelected: _onAmountTypeSelected,
                           categories: state.categories,
                           categoryId: state.existingCategoryId(_categoryId),
                           onCategorySelected: (categoryId) => setState(() => _categoryId = categoryId),
                           onNewCategoryPressed: _onNewCategoryPressed,
+                          quantityController: _quantityController,
                           onSavePressed: () => _onSubmit(state.query),
+                          onCancelPressed: _onCancelNewProduct,
                         ),
                         const SizedBox(height: 18),
                       ],
@@ -156,15 +184,19 @@ class _AddProductSheetState extends State<AddProductSheet> {
                             for (final product in products)
                               _ProductRow(
                                 name: product.name,
-                                subtitle: [
-                                  product.amountType.shortLabel,
-                                  ?state.categories.where((e) => e.id == product.categoryId).firstOrNull?.displayTitle,
-                                ].join(' · '),
-                                quantityInList: state.cartQuantities[product.id],
+                                subtitle:
+                                    state.categories
+                                        .where((e) => e.id == product.categoryId)
+                                        .firstOrNull
+                                        ?.displayTitle ??
+                                    '',
+                                quantityInList: switch (state.cartQuantities[product.id]) {
+                                  final quantity? => product.amountType.formatQuantity(quantity),
+                                  null => null,
+                                },
                                 onEditPressed: () => EditProductSheet.show(context, product: product),
-                                onAddPressed: () => context.read<ShoppingBloc>().add(
-                                  ShoppingAddProductEvent(productId: product.id),
-                                ),
+                                onAddPressed: () =>
+                                    context.read<ShoppingBloc>().add(ShoppingAddProductEvent(productId: product.id)),
                               ),
                           ],
                         ),
@@ -204,7 +236,9 @@ class _ProductRow extends StatelessWidget {
 
   final String name;
   final String subtitle;
-  final int? quantityInList;
+
+  /// The quantity on the list with its unit, e.g. 1,5 kg, or null when the product isn't on it.
+  final String? quantityInList;
   final VoidCallback onEditPressed;
   final VoidCallback onAddPressed;
 
@@ -253,7 +287,7 @@ class _ProductRow extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(color: colors.highlight, borderRadius: BorderRadius.circular(999)),
                 child: Text(
-                  LocaleKeys.addProductSheet_inList.tr(namedArgs: {'quantity': '$quantity'}),
+                  LocaleKeys.addProductSheet_inList.tr(namedArgs: {'quantity': quantity}),
                   style: textStyles.semiBold12.copyWith(color: colors.accentText),
                 ),
               ),

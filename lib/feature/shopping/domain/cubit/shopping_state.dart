@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:spiskalica/feature/category/domain/model/category_model.dart';
+import 'package:spiskalica/feature/product/domain/model/amount_type.dart';
 import 'package:spiskalica/feature/product/domain/model/product_model.dart';
 import 'package:spiskalica/feature/shopping/domain/model/shopping_list_item_model.dart';
 
@@ -24,7 +25,7 @@ class ShoppingState with _$ShoppingState {
   final String query;
 
   /// Quantity of each product in this store's cart, keyed by product id.
-  final Map<int, int> cartQuantities;
+  final Map<int, double> cartQuantities;
 
   /// Products in this store's cart that are already in the basket.
   final Set<int> checkedProductIds;
@@ -45,6 +46,9 @@ class ShoppingState with _$ShoppingState {
     final normalizedQuery = query.trim().toUpperCase();
     return normalizedQuery.isNotEmpty && products.every((e) => e.name.toUpperCase() != normalizedQuery);
   }
+
+  /// The unit of the product with [productId], or null if there's no such product.
+  AmountType? amountTypeOf(int productId) => products.where((e) => e.id == productId).firstOrNull?.amountType;
 
   /// [categoryId] while that category exists, otherwise the default category its products moved to.
   int existingCategoryId(int categoryId) =>
