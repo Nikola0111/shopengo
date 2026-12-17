@@ -153,7 +153,7 @@ void main() {
     seed: () => ShoppingState(products: [milk], query: 'mleko'),
     act: (bloc) => bloc.add(ShoppingSubmitProductEvent(productName: 'mleko')),
     expect: () => [
-      ShoppingState(products: [milk], cartQuantities: const {1: 1}),
+      ShoppingState(products: [milk], query: 'mleko', cartQuantities: const {1: 1}),
     ],
     verify: (_) {
       verifyNever(productRepository.createProduct(name: anyNamed('name'), amountType: anyNamed('amountType')));
@@ -174,9 +174,37 @@ void main() {
     seed: () => ShoppingState(products: [milk], query: 'Hleb '),
     act: (bloc) => bloc.add(ShoppingSubmitProductEvent(productName: 'Hleb ')),
     expect: () => [
-      ShoppingState(products: [milk, bread], categories: [other], cartQuantities: const {2: 1}),
+      ShoppingState(products: [milk, bread], categories: [other], query: 'Hleb ', cartQuantities: const {2: 1}),
     ],
     verify: (_) => verify(cartRepository.addProduct(storeId: storeId, productId: 2, quantity: 1, step: 1)).called(1),
+  );
+
+  blocTest<ShoppingBloc, ShoppingState>(
+    'should keep a query typed while a submitted product is still being saved',
+    setUp: () {
+      when(categoryRepository.getAllCategories()).thenAnswer((_) async => [other]);
+      when(productRepository.createProduct(name: 'Hleb', amountType: AmountType.piece)).thenAnswer((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 10));
+        return 2;
+      });
+      when(productRepository.getAllProducts()).thenAnswer((_) async => [milk, bread]);
+      when(cartRepository.getCartItems(storeId))
+          .thenAnswer((_) async => [CartItemModel(storeId: storeId, productId: 2, quantity: 1)]);
+    },
+    build: buildBloc,
+    seed: () => ShoppingState(products: [milk], query: 'Hleb'),
+    act: (bloc) async {
+      bloc
+        ..add(ShoppingSubmitProductEvent(productName: 'Hleb'))
+        ..add(ShoppingQueryProductsEvent(query: ''))
+        ..add(ShoppingQueryProductsEvent(query: 'Mle'));
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    },
+    expect: () => [
+      ShoppingState(products: [milk]),
+      ShoppingState(products: [milk], query: 'Mle'),
+      ShoppingState(products: [milk, bread], categories: [other], query: 'Mle', cartQuantities: const {2: 1}),
+    ],
   );
 
   blocTest<ShoppingBloc, ShoppingState>(
