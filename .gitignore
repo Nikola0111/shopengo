@@ -49,3 +49,6 @@ app.*.map.json
 
 lib/generated/*
 *.mocks.dart
+
+# Local Claude files (designs, worktrees)
+.claude/

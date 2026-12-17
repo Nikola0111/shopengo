@@ -20,7 +20,7 @@ Future<void> bootstrap(FutureOr<Widget> Function() builder) async {
     runApp(
       EasyLocalization(
         assetLoader: const CodegenLoader(),
-        supportedLocales: const [Locale('en')],
+        supportedLocales: const [Locale('en'), Locale('sr')],
         path: 'assets/localization',
         fallbackLocale: const Locale('en'),
         child: await builder(),

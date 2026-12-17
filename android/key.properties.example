@@ -1,0 +1,6 @@
+# Copy to key.properties (git-ignored) and fill in. storeFile is relative to android/app,
+# or an absolute path, e.g. /Users/you/keys/spiskalica-upload.jks
+storePassword=
+keyPassword=
+keyAlias=upload
+storeFile=
