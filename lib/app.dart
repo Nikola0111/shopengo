@@ -10,6 +10,8 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = container.resolve<ThemeRepository>().buildTheme();
+    // Dates and amounts follow the app's language. Plain "sr" formats months in Cyrillic, but the app is in Latin.
+    Intl.defaultLocale = context.locale.languageCode == 'sr' ? 'sr_Latn' : context.locale.toLanguageTag();
     return GestureDetector(
       onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
       child: MaterialApp.router(
