@@ -93,14 +93,12 @@ class _AddProductSheetState extends State<AddProductSheet> {
     _resetNewProduct();
   }
 
-  /// Leaves creating a new product, clearing what was typed so the sheet goes back to the product list.
-  void _onCancelNewProduct() {
-    context.read<ShoppingBloc>().add(ShoppingQueryProductsEvent(query: ''));
-    _resetNewProduct();
-  }
-
+  /// Clears the field and the query together, so the sheet goes back to the product list.
+  ///
+  /// The sheet clears the query, not the submit, so a query typed while a submit is still saving stays.
   void _resetNewProduct() {
     _controller.clear();
+    context.read<ShoppingBloc>().add(ShoppingQueryProductsEvent(query: ''));
     _quantityController.text = _defaultQuantityText(AmountType.piece);
     setState(() {
       _isNewProductExpanded = false;
@@ -164,7 +162,7 @@ class _AddProductSheetState extends State<AddProductSheet> {
                           onNewCategoryPressed: _onNewCategoryPressed,
                           quantityController: _quantityController,
                           onSavePressed: () => _onSubmit(state.query),
-                          onCancelPressed: _onCancelNewProduct,
+                          onCancelPressed: _resetNewProduct,
                         ),
                         const SizedBox(height: 18),
                       ],
