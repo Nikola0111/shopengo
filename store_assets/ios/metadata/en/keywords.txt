@@ -1,5 +1,0 @@
-English (U.S.), 100 characters:
-shopping,checklist,supermarket,budget,receipt,spending,expense,tracker,planner,market,cart,food,todo
-
-English (U.K.), shown in Serbia, 96 characters:
-kupovina,spisak,namirnice,lista,potrošnja,račun,prodavnica,market,shopping,budget,checklist,cart
