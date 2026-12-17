@@ -46,12 +46,11 @@ class AddProductSheet extends StatefulWidget {
 }
 
 class _AddProductSheetState extends State<AddProductSheet> {
-  /// Trimmed query length from which the new product card opens by itself.
+  /// Trimmed query length from which the new product card opens by itself, unless saved products match it.
   static const int _expandedQueryLength = 3;
 
   final _controller = TextEditingController();
   final _quantityController = TextEditingController(text: _defaultQuantityText(AmountType.piece));
-  bool _isLongQuery = false;
   bool _isNewProductExpanded = false;
   AmountType _amountType = AmountType.piece;
   int _categoryId = CategoryModel.defaultCategoryId;
@@ -75,17 +74,11 @@ class _AddProductSheetState extends State<AddProductSheet> {
     setState(() => _amountType = amountType);
   }
 
-  void _onQueryChanged(String query) {
-    // Only crossing the length threshold changes the expansion, so a manual toggle sticks while typing.
-    final isLongQuery = query.trim().length >= _expandedQueryLength;
-    if (isLongQuery != _isLongQuery) {
-      setState(() {
-        _isLongQuery = isLongQuery;
-        _isNewProductExpanded = isLongQuery;
-      });
-    }
-    context.read<ShoppingBloc>().add(ShoppingQueryProductsEvent(query: query));
-  }
+  /// Opens the new product card only when nothing saved matches, so matching products stay in view above the keyboard.
+  static bool _shouldAutoExpand(ShoppingState state) =>
+      state.query.trim().length >= _expandedQueryLength && state.filteredProducts.isEmpty;
+
+  void _onQueryChanged(String query) => context.read<ShoppingBloc>().add(ShoppingQueryProductsEvent(query: query));
 
   void _onSubmit(String productName) {
     final bloc = context.read<ShoppingBloc>();
@@ -110,7 +103,6 @@ class _AddProductSheetState extends State<AddProductSheet> {
     _controller.clear();
     _quantityController.text = _defaultQuantityText(AmountType.piece);
     setState(() {
-      _isLongQuery = false;
       _isNewProductExpanded = false;
       _amountType = AmountType.piece;
       _categoryId = CategoryModel.defaultCategoryId;
@@ -150,7 +142,10 @@ class _AddProductSheetState extends State<AddProductSheet> {
               ),
             ),
             Expanded(
-              child: BlocBuilder<ShoppingBloc, ShoppingState>(
+              child: BlocConsumer<ShoppingBloc, ShoppingState>(
+                // Only a flip of the auto-expand rule changes the expansion, so a manual toggle sticks while typing.
+                listenWhen: (previous, current) => _shouldAutoExpand(previous) != _shouldAutoExpand(current),
+                listener: (context, state) => setState(() => _isNewProductExpanded = _shouldAutoExpand(state)),
                 builder: (context, state) {
                   final products = state.filteredProducts;
                   return ListView(

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Rubik; font-weight: 400; src: url('file:///Users/vaneleey/Projects/shopengo/assets/fonts/Rubik-Regular.ttf'); }
+  @font-face { font-family: Rubik; font-weight: 500; src: url('file:///Users/vaneleey/Projects/shopengo/assets/fonts/Rubik-Medium.ttf'); }
+  @font-face { font-family: Rubik; font-weight: 700; src: url('file:///Users/vaneleey/Projects/shopengo/assets/fonts/Rubik-Bold.ttf'); }
+  html, body { margin: 0; padding: 0; }
+  body { width: 5280px; height: 2868px; overflow: hidden; font-family: Rubik, sans-serif; }
+  .canvas {
+    position: relative; width: 5280px; height: 2868px; overflow: hidden;
+    background:
+      radial-gradient(1400px 1100px at 300px 200px, rgba(160,148,255,.55), transparent 70%),
+      radial-gradient(1500px 1200px at 2400px 2700px, rgba(52,32,170,.55), transparent 70%),
+      radial-gradient(1300px 1000px at 4300px 300px, rgba(160,148,255,.45), transparent 70%),
+      linear-gradient(100deg, #6E5EE6 0%, #5F4FD8 35%, #6A5AE0 65%, #5848CF 100%);
+  }
+  .ring { position: absolute; border-radius: 50%; border: 6px solid rgba(255,255,255,.14); }
+  .ring.fill { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.10); }
+  svg.route { position: absolute; left: 0; top: 0; }
+  .panel { position: absolute; top: 0; width: 1320px; height: 2868px; }
+  .copy { position: absolute; left: 120px; right: 110px; top: 190px; color: #fff; }
+  .kicker { display: inline-flex; align-items: center; gap: 18px; font-weight: 500; font-size: 40px;
+            letter-spacing: 6px; text-transform: uppercase; color: rgba(255,255,255,.78); margin-bottom: 30px; }
+  .kicker i { width: 22px; height: 22px; border-radius: 50%; background: #7CF0B4; display: inline-block; }
+  h1 { text-wrap: balance; margin: 0; font-weight: 700; font-size: 124px; line-height: 1.04; letter-spacing: -2px; }
+  p { text-wrap: balance; margin: 34px 0 0; font-size: 50px; line-height: 1.32; color: rgba(255,255,255,.86); font-weight: 400; }
+  .phone {
+    position: absolute; width: 1000px; height: 2172px; left: 160px; top: 830px;
+    background: #15121F; border-radius: 150px; padding: 22px; box-sizing: border-box;
+    box-shadow: 0 60px 140px rgba(20,10,80,.45), 0 0 0 4px rgba(255,255,255,.18);
+  }
+  .phone img { width: 956px; display: block; border-radius: 130px; }
+  .float { position: absolute; border-radius: 52px; overflow: hidden;
+           box-shadow: 0 50px 120px rgba(20,10,80,.45), 0 0 0 3px rgba(255,255,255,.5); }
+  .float img { display: block; width: 100%; }
+</style>
+</head>
+<body>
+<div class="canvas">
+  <!-- Rings that cross the seams so neighbouring images continue into each other -->
+  <div class="ring fill" style="width:1500px;height:1500px;left:570px;top:1150px"></div>
+  <div class="ring" style="width:1100px;height:1100px;left:2090px;top:-260px"></div>
+  <div class="ring fill" style="width:1700px;height:1700px;left:3110px;top:1250px"></div>
+  <div class="ring" style="width:900px;height:900px;left:4700px;top:420px"></div>
+  <div class="ring" style="width:620px;height:620px;left:-200px;top:2100px"></div>
+
+  <!-- A dashed shopping route that runs through all four images -->
+  <svg class="route" width="5280" height="2868" viewBox="0 0 5280 2868">
+    <path d="M -50 1450 C 500 1250, 900 2300, 1320 2150 S 2100 900, 2640 1000 S 3400 2450, 3960 2250 S 4900 1100, 5330 1350"
+          fill="none" stroke="rgba(255,255,255,.35)" stroke-width="12" stroke-dasharray="4 38" stroke-linecap="round"/>
+    <g fill="#7CF0B4">
+      <circle cx="1320" cy="2150" r="20"/>
+      <circle cx="2640" cy="1000" r="20"/>
+      <circle cx="3960" cy="2250" r="20"/>
+    </g>
+  </svg>
+
+  <!-- 1 -->
+  <div class="panel" style="left:0">
+    <div class="copy">
+      <div class="kicker"><i></i>Your stores</div>
+      <h1>A list for every store</h1>
+      <p>Maxi, Lidl or the farmers market: each store keeps its own list.</p>
+    </div>
+    <div class="phone"><img src="raw/home.png"></div>
+  </div>
+
+  <!-- 2 -->
+  <div class="panel" style="left:1320px">
+    <div class="copy">
+      <div class="kicker"><i></i>Prepare</div>
+      <h1>Plan before you go</h1>
+      <p>Add what you need, neatly sorted into categories.</p>
+    </div>
+    <div class="phone"><img src="raw/prep.png"></div>
+  </div>
+
+  <!-- 3 -->
+  <div class="panel" style="left:2640px">
+    <div class="copy">
+      <div class="kicker"><i></i>Shop</div>
+      <h1>Check it off in the store</h1>
+      <p>See at a glance what's in the cart and what's still left.</p>
+    </div>
+    <div class="phone"><img src="raw/shopping.png"></div>
+  </div>
+
+  <!-- 4 -->
+  <div class="panel" style="left:3960px">
+    <div class="copy">
+      <div class="kicker"><i></i>History</div>
+      <h1>Know what you spent</h1>
+      <p>Every shopping is saved, with what you bought and the total.</p>
+    </div>
+    <div class="phone"><img src="raw/history.png"></div>
+  </div>
+
+  <!-- Real UI pieces straddling the seams -->
+  <div class="float" style="width:800px;left:920px;top:1880px;transform:rotate(-5deg)">
+    <img src="raw/crop_add.png">
+  </div>
+
+</body>
+</html>
