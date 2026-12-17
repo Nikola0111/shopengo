@@ -30,10 +30,12 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
 
   void _setupEventListeners() {
     on<ShoppingLoadProductsEvent>((event, emit) async {
-      final products = await _productRepository.getAllProducts();
-      final categories = await _categoryRepository.getAllCategories();
-      final store = await _storeRepository.getStore(storeId);
-      final cartItems = await _cartRepository.getCartItems(storeId);
+      final (products, categories, store, cartItems) = await (
+        _productRepository.getAllProducts(),
+        _categoryRepository.getAllCategories(),
+        _storeRepository.getStore(storeId),
+        _cartRepository.getCartItems(storeId),
+      ).wait;
       emit(
         _withCart(
           state.copyWith(
@@ -108,9 +110,11 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
       );
 
       // A new product changes its category's product count.
-      final products = await _productRepository.getAllProducts();
-      final categories = await _categoryRepository.getAllCategories();
-      final cartItems = await _cartRepository.getCartItems(storeId);
+      final (products, categories, cartItems) = await (
+        _productRepository.getAllProducts(),
+        _categoryRepository.getAllCategories(),
+        _cartRepository.getCartItems(storeId),
+      ).wait;
       emit(_withCart(state.copyWith(products: products, categories: categories), cartItems));
     });
 
@@ -126,18 +130,22 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
         await _cartRepository.resetQuantity(product.id);
       }
       // The category may have changed, which changes product counts.
-      final products = await _productRepository.getAllProducts();
-      final categories = await _categoryRepository.getAllCategories();
-      final cartItems = isUnitChanged ? await _cartRepository.getCartItems(storeId) : null;
+      final (products, categories, cartItems) = await (
+        _productRepository.getAllProducts(),
+        _categoryRepository.getAllCategories(),
+        isUnitChanged ? _cartRepository.getCartItems(storeId) : Future<List<CartItemModel>?>.value(),
+      ).wait;
       final updated = state.copyWith(products: products, categories: categories);
       emit(cartItems != null ? _withCart(updated, cartItems) : updated);
     });
 
     on<ShoppingDeleteProductEvent>((event, emit) async {
       await _productRepository.deleteProduct(event.productId);
-      final products = await _productRepository.getAllProducts();
-      final categories = await _categoryRepository.getAllCategories();
-      final cartItems = await _cartRepository.getCartItems(storeId);
+      final (products, categories, cartItems) = await (
+        _productRepository.getAllProducts(),
+        _categoryRepository.getAllCategories(),
+        _cartRepository.getCartItems(storeId),
+      ).wait;
       emit(_withCart(state.copyWith(products: products, categories: categories), cartItems));
     });
 
@@ -171,8 +179,10 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
 
       await _categoryRepository.deleteCategory(event.categoryId);
       // Its products moved to the default category.
-      final products = await _productRepository.getAllProducts();
-      final categories = await _categoryRepository.getAllCategories();
+      final (products, categories) = await (
+        _productRepository.getAllProducts(),
+        _categoryRepository.getAllCategories(),
+      ).wait;
       emit(state.copyWith(products: products, categories: categories));
     });
 
@@ -194,8 +204,7 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
     on<ShoppingFinishEvent>((event, emit) async {
       await _storeRepository.finishShopping(storeId: storeId, amountSpent: event.amountSpent);
       // Finishing with checked products makes this the previous shopping.
-      final store = await _storeRepository.getStore(storeId);
-      final cartItems = await _cartRepository.getCartItems(storeId);
+      final (store, cartItems) = await (_storeRepository.getStore(storeId), _cartRepository.getCartItems(storeId)).wait;
       emit(
         _withCart(
           state.copyWith(isShopping: false, previousShoppingAmountSpent: store.previousShoppingAmountSpent),
