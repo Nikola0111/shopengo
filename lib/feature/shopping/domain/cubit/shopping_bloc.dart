@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:spiskalica/feature/cart/data/repository/cart_repository.dart';
+import 'package:spiskalica/feature/cart/domain/model/cart_item_model.dart';
 import 'package:spiskalica/feature/category/data/repository/category_repository.dart';
 import 'package:spiskalica/feature/category/domain/model/category_model.dart';
 import 'package:spiskalica/feature/home/data/repository/store_repository.dart';
@@ -29,17 +30,21 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
 
   void _setupEventListeners() {
     on<ShoppingLoadProductsEvent>((event, emit) async {
-      final products = await _productRepository.getAllProducts();
-      final categories = await _categoryRepository.getAllCategories();
-      final store = await _storeRepository.getStore(storeId);
+      final (products, categories, store, cartItems) = await (
+        _productRepository.getAllProducts(),
+        _categoryRepository.getAllCategories(),
+        _storeRepository.getStore(storeId),
+        _cartRepository.getCartItems(storeId),
+      ).wait;
       emit(
-        await _withReloadedCart(
+        _withCart(
           state.copyWith(
             products: products,
             categories: categories,
             isShopping: store.isShopping,
             previousShoppingAmountSpent: store.previousShoppingAmountSpent,
           ),
+          cartItems,
         ),
       );
     });
@@ -55,7 +60,7 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
       }
 
       await _addToCart(productId: event.productId, amountType: amountType);
-      emit(await _withReloadedCart(state));
+      emit(_withCart(state, await _cartRepository.getCartItems(storeId)));
     });
 
     on<ShoppingDecreaseQuantityEvent>((event, emit) async {
@@ -65,7 +70,7 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
       }
 
       await _cartRepository.decreaseQuantity(storeId: storeId, productId: event.productId, step: amountType.step);
-      emit(await _withReloadedCart(state));
+      emit(_withCart(state, await _cartRepository.getCartItems(storeId)));
     });
 
     on<ShoppingUpdateQuantityEvent>((event, emit) async {
@@ -74,7 +79,7 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
       }
 
       await _cartRepository.updateQuantity(storeId: storeId, productId: event.productId, quantity: event.quantity);
-      emit(await _withReloadedCart(state));
+      emit(_withCart(state, await _cartRepository.getCartItems(storeId)));
     });
 
     on<ShoppingSubmitProductEvent>((event, emit) async {
@@ -88,7 +93,7 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
           .firstOrNull;
       if (existingProduct != null) {
         await _addToCart(productId: existingProduct.id, amountType: existingProduct.amountType);
-        emit(await _withReloadedCart(state.copyWith(query: '')));
+        emit(_withCart(state, await _cartRepository.getCartItems(storeId)));
         return;
       }
 
@@ -105,15 +110,12 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
       );
 
       // A new product changes its category's product count.
-      emit(
-        await _withReloadedCart(
-          state.copyWith(
-            products: await _productRepository.getAllProducts(),
-            categories: await _categoryRepository.getAllCategories(),
-            query: '',
-          ),
-        ),
-      );
+      final (products, categories, cartItems) = await (
+        _productRepository.getAllProducts(),
+        _categoryRepository.getAllCategories(),
+        _cartRepository.getCartItems(storeId),
+      ).wait;
+      emit(_withCart(state.copyWith(products: products, categories: categories), cartItems));
     });
 
     on<ShoppingUpdateProductEvent>((event, emit) async {
@@ -128,23 +130,23 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
         await _cartRepository.resetQuantity(product.id);
       }
       // The category may have changed, which changes product counts.
-      final updated = state.copyWith(
-        products: await _productRepository.getAllProducts(),
-        categories: await _categoryRepository.getAllCategories(),
-      );
-      emit(isUnitChanged ? await _withReloadedCart(updated) : updated);
+      final (products, categories, cartItems) = await (
+        _productRepository.getAllProducts(),
+        _categoryRepository.getAllCategories(),
+        isUnitChanged ? _cartRepository.getCartItems(storeId) : Future<List<CartItemModel>?>.value(),
+      ).wait;
+      final updated = state.copyWith(products: products, categories: categories);
+      emit(cartItems != null ? _withCart(updated, cartItems) : updated);
     });
 
     on<ShoppingDeleteProductEvent>((event, emit) async {
       await _productRepository.deleteProduct(event.productId);
-      emit(
-        await _withReloadedCart(
-          state.copyWith(
-            products: await _productRepository.getAllProducts(),
-            categories: await _categoryRepository.getAllCategories(),
-          ),
-        ),
-      );
+      final (products, categories, cartItems) = await (
+        _productRepository.getAllProducts(),
+        _categoryRepository.getAllCategories(),
+        _cartRepository.getCartItems(storeId),
+      ).wait;
+      emit(_withCart(state.copyWith(products: products, categories: categories), cartItems));
     });
 
     on<ShoppingCreateCategoryEvent>((event, emit) async {
@@ -154,7 +156,8 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
       }
 
       await _categoryRepository.createCategory(title: title, color: event.color);
-      emit(state.copyWith(categories: await _categoryRepository.getAllCategories()));
+      final categories = await _categoryRepository.getAllCategories();
+      emit(state.copyWith(categories: categories));
     });
 
     on<ShoppingUpdateCategoryEvent>((event, emit) async {
@@ -165,7 +168,8 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
       }
 
       await _categoryRepository.updateCategory(id: event.categoryId, title: title, color: event.color);
-      emit(state.copyWith(categories: await _categoryRepository.getAllCategories()));
+      final categories = await _categoryRepository.getAllCategories();
+      emit(state.copyWith(categories: categories));
     });
 
     on<ShoppingDeleteCategoryEvent>((event, emit) async {
@@ -175,12 +179,11 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
 
       await _categoryRepository.deleteCategory(event.categoryId);
       // Its products moved to the default category.
-      emit(
-        state.copyWith(
-          products: await _productRepository.getAllProducts(),
-          categories: await _categoryRepository.getAllCategories(),
-        ),
-      );
+      final (products, categories) = await (
+        _productRepository.getAllProducts(),
+        _categoryRepository.getAllCategories(),
+      ).wait;
+      emit(state.copyWith(products: products, categories: categories));
     });
 
     on<ShoppingStartShoppingEvent>((event, emit) async {
@@ -195,16 +198,17 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
 
     on<ShoppingToggleCheckedEvent>((event, emit) async {
       await _cartRepository.toggleChecked(storeId: storeId, productId: event.productId);
-      emit(await _withReloadedCart(state));
+      emit(_withCart(state, await _cartRepository.getCartItems(storeId)));
     });
 
     on<ShoppingFinishEvent>((event, emit) async {
       await _storeRepository.finishShopping(storeId: storeId, amountSpent: event.amountSpent);
       // Finishing with checked products makes this the previous shopping.
-      final store = await _storeRepository.getStore(storeId);
+      final (store, cartItems) = await (_storeRepository.getStore(storeId), _cartRepository.getCartItems(storeId)).wait;
       emit(
-        await _withReloadedCart(
+        _withCart(
           state.copyWith(isShopping: false, previousShoppingAmountSpent: store.previousShoppingAmountSpent),
+          cartItems,
         ),
       );
     });
@@ -220,9 +224,10 @@ class ShoppingBloc extends Bloc<ShoppingEvent, ShoppingState> {
     );
   }
 
-  /// Copies [state] with this store's cart reloaded.
-  Future<ShoppingState> _withReloadedCart(ShoppingState state) async {
-    final cartItems = await _cartRepository.getCartItems(storeId);
+  /// Copies [state] with this store's cart set to [cartItems].
+  ///
+  /// Handlers load everything first and only then copy `state`, so a query typed while they awaited isn't overwritten.
+  ShoppingState _withCart(ShoppingState state, List<CartItemModel> cartItems) {
     return state.copyWith(
       cartQuantities: {for (final item in cartItems) item.productId: item.quantity},
       checkedProductIds: {
