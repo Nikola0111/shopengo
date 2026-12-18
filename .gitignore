@@ -52,3 +52,6 @@ lib/generated/*
 
 # Local Claude files (designs, worktrees)
 .claude/
+
+# Store listing assets (kept local)
+store_assets/
